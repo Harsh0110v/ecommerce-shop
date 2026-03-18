@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Products - E-Commerce Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/products.html">Products</a>
+            <a href="/add-product.html">Add Product</a>
+            <a href="/cart.html">Cart ({{ cartCount }})</a>
+            <a href="/orders.html">Orders</a>
+        </nav>
+
+        <div class="container">
+            <h1>Our Products</h1>
+
+            <div style="margin-bottom: 20px;">
+                <input type="text" v-model="searchText" placeholder="Search products..." @keyup="searchProducts">
+                <button class="btn btn-primary" @click="searchProducts">Search</button>
+            </div>
+
+            <div v-if="loading" class="loading">Loading...</div>
+
+            <div v-else>
+                <div v-for="product in filteredProducts" :key="product._id" class="product-card">
+                    <img :src="product.image || 'https://picsum.photos/200/150'" :alt="product.name">
+                    <div style="flex: 1;">
+                        <h3 @click="viewProduct(product._id)" style="cursor:pointer; color:#0066cc;">{{ product.name }}</h3>
+                        <p><strong>${{ product.price }}</strong></p>
+                        <p>{{ product.description }}</p>
+                        <p>Category: {{ product.category }}</p>
+                        <div style="margin-top:10px;">
+                            <button class="btn btn-primary" @click="addToCart(product)">Add to Cart</button>
+                            <button class="btn btn-danger" @click="deleteProduct(product._id)">Delete</button>
+                        </div>
+                    </div>
+                </div>
+                <p v-if="filteredProducts.length === 0">No products found</p>
+            </div>
+
+            <br>
+            <a href="/add-product.html" class="btn btn-success">Add New Product</a>
+        </div>
+    </div>
+
+    <script>
+        Vue.createApp({
+            data() {
+                return {
+                    products: [],
+                    filteredProducts: [],
+                    searchText: '',
+                    cartCount: 0,
+                    loading: true
+                }
+            },
+            mounted() {
+                this.loadProducts();
+                this.updateCartCount();
+            },
+            methods: {
+                async loadProducts() {
+                    const res = await fetch('/api/products');
+                    this.products = await res.json();
+                    this.filteredProducts = this.products;
+                    this.loading = false;
+                },
+                updateCartCount() {
+                    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+                    this.cartCount = cart.length;
+                },
+                searchProducts() {
+                    if (!this.searchText) {
+                        this.filteredProducts = this.products;
+                        return;
+                    }
+                    const text = this.searchText.toLowerCase();
+                    this.filteredProducts = this.products.filter(p =>
+                        p.name.toLowerCase().includes(text)
+                    );
+                },
+                addToCart(product) {
+                    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+                    cart.push(product);
+                    localStorage.setItem('cart', JSON.stringify(cart));
+                    this.updateCartCount();
+                    alert('Added to cart!');
+                },
+                async deleteProduct(id) {
+                    if (confirm('Delete this product?')) {
+                        await fetch('/api/products/' + id, { method: 'DELETE' });
+                        this.loadProducts();
+                    }
+                },
+                viewProduct(id) {
+                    window.location.href = '/product.html?id=' + id;
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

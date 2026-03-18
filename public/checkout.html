@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Checkout - E-Commerce Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/products.html">Products</a>
+            <a href="/add-product.html">Add Product</a>
+            <a href="/cart.html">Cart ({{ cartCount }})</a>
+            <a href="/orders.html">Orders</a>
+        </nav>
+
+        <div class="container">
+            <h1>Checkout</h1>
+
+            <div v-if="cart.length === 0">
+                <p>Your cart is empty</p>
+                <a href="/products.html" class="btn btn-primary">Shop Now</a>
+            </div>
+
+            <div v-else>
+                <div class="order-summary">
+                    <h3>Order Summary:</h3>
+                    <div v-for="item in cart" :key="item._id" class="order-item">
+                        <span>{{ item.name }}</span>
+                        <span>${{ item.price }}</span>
+                    </div>
+                    <h3>Total: ${{ total }}</h3>
+                </div>
+
+                <div class="form-group">
+                    <input type="text" v-model="customerName" placeholder="Your Name">
+                </div>
+                <div id="paypal-button-container" class="paypal-container"></div>
+
+                <div v-if="message" class="message" :class="messageClass">{{ message }}</div>
+
+                <a href="/cart.html" class="btn btn-primary">← Back to Cart</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.paypal.com/sdk/js?client-id=AbP2bMM9359ATKOO0g5BiLiUdoHDOnvabxIkJ7C7LZ8i7Ll7GGkcZZ_W-cVR0maXSXPzdJ5p-GRMyfl1&currency=USD"></script>
+
+    <script>
+        Vue.createApp({
+            data() {
+                return {
+                    cart: JSON.parse(localStorage.getItem('cart')) || [],
+                    customerName: '',
+                    message: '',
+                    messageClass: ''
+                }
+            },
+            computed: {
+                cartCount() {
+                    return this.cart.length;
+                },
+                total() {
+                    return this.cart.reduce((sum, item) => sum + item.price, 0).toFixed(2);
+                }
+            },
+            mounted() {
+                this.initPayPal();
+            },
+            methods: {
+                async saveOrder() {
+                    const order = {
+                        items: this.cart,
+                        total: parseFloat(this.total),
+                        customerName: this.customerName || 'Guest'
+                    };
+
+                    const res = await fetch('/api/orders', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(order)
+                    });
+
+                    return res.ok;
+                },
+                initPayPal() {
+                    if (this.cart.length === 0) return;
+
+                    paypal.Buttons({
+                        createOrder: (data, actions) => {
+                            return actions.order.create({
+                                purchase_units: [{ amount: { value: this.total } }]
+                            });
+                        },
+                        onApprove: async (data, actions) => {
+                            const details = await actions.order.capture();
+                            const name = this.customerName || details.payer.name.given_name;
+                            const saved = await this.saveOrder();
+
+                            if (saved) {
+                                this.message = '✅ Payment successful! Thank you ' + name + '!';
+                                this.messageClass = 'success';
+                                localStorage.removeItem('cart');
+                                setTimeout(() => window.location.href = '/orders.html', 3000);
+                            }
+                        },
+                        onError: (err) => {
+                            console.error('PayPal Error:', err);
+                            this.message = '❌ Payment failed. Please try again.';
+                            this.messageClass = 'error';
+                        }
+                    }).render('#paypal-button-container');
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

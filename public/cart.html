@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cart - E-Commerce Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/products.html">Products</a>
+            <a href="/add-product.html">Add Product</a>
+            <a href="/cart.html">Cart ({{ cartCount }})</a>
+            <a href="/orders.html">Orders</a>
+        </nav>
+
+        <div class="container">
+            <h1>Shopping Cart</h1>
+
+            <div v-if="cart.length === 0">
+                <p>Your cart is empty</p>
+            </div>
+
+            <div v-else>
+                <div v-for="(item, index) in cart" :key="index" class="product-card">
+                    <img :src="item.image || 'https://picsum.photos/200/150'" style="width:80px; height:80px;">
+                    <div style="flex:1;">
+                        <h3 style="margin-top:0;">{{ item.name }}</h3>
+                        <p><strong>${{ item.price }}</strong></p>
+                        <button class="btn btn-danger" @click="removeFromCart(index)">Remove</button>
+                    </div>
+                </div>
+
+                <div id="cart-total">Total: ${{ total }}</div>
+
+                <button @click="checkout" class="btn btn-success">Proceed to Checkout</button>
+            </div>
+
+            <br>
+            <a href="/products.html" class="btn btn-primary">← Continue Shopping</a>
+        </div>
+    </div>
+
+    <script>
+        Vue.createApp({
+            data() {
+                return {
+                    cart: JSON.parse(localStorage.getItem('cart')) || []
+                }
+            },
+            computed: {
+                cartCount() {
+                    return this.cart.length;
+                },
+                total() {
+                    return this.cart.reduce((sum, item) => sum + item.price, 0).toFixed(2);
+                }
+            },
+            methods: {
+                removeFromCart(index) {
+                    this.cart.splice(index, 1);
+                    localStorage.setItem('cart', JSON.stringify(this.cart));
+                },
+                checkout() {
+                    if (this.cart.length === 0) {
+                        alert('Cart is empty');
+                        return;
+                    }
+                    window.location.href = '/checkout.html';
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

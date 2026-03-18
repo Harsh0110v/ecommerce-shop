@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Product - E-Commerce Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/products.html">Products</a>
+            <a href="/add-product.html">Add Product</a>
+            <a href="/cart.html">Cart ({{ cartCount }})</a>
+            <a href="/orders.html">Orders</a>
+        </nav>
+
+        <div class="container">
+            <h1>Add New Product</h1>
+
+            <form @submit.prevent="addProduct">
+                <input type="text" v-model="product.name" placeholder="Product Name" required>
+                <input type="number" v-model="product.price" placeholder="Price" step="0.01" required>
+                <textarea v-model="product.description" placeholder="Description" rows="4" required></textarea>
+                <input type="text" v-model="product.category" placeholder="Category" required>
+                <input type="text" v-model="product.image" placeholder="Image URL (optional)">
+                <button type="submit" class="btn btn-success">Add Product</button>
+            </form>
+
+            <div :class="{'success-message': messageType === 'success', 'error-message': messageType === 'error'}" v-if="message">
+                {{ message }}
+            </div>
+
+            <br>
+            <a href="/products.html" class="btn btn-primary">View Products</a>
+        </div>
+    </div>
+
+    <script>
+        const emptyProduct = { name: '', price: '', description: '', category: '', image: '' };
+
+        Vue.createApp({
+            data() {
+                return {
+                    product: { ...emptyProduct },
+                    cartCount: 0,
+                    message: '',
+                    messageType: ''
+                }
+            },
+            mounted() {
+                const cart = JSON.parse(localStorage.getItem('cart')) || [];
+                this.cartCount = cart.length;
+            },
+            methods: {
+                async addProduct() {
+                    const newProduct = {
+                        ...this.product,
+                        price: parseFloat(this.product.price),
+                        image: this.product.image || 'https://picsum.photos/200/150'
+                    };
+
+                    const res = await fetch('/api/products', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(newProduct)
+                    });
+
+                    if (res.ok) {
+                        this.message = '✅ Product added!';
+                        this.messageType = 'success';
+                        this.product = { ...emptyProduct };
+                    } else {
+                        const data = await res.json();
+                        this.message = '❌ Error: ' + data.message;
+                        this.messageType = 'error';
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

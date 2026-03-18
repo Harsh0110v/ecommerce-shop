@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - My E-Commerce Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav style="background: #333; padding: 1rem; margin-bottom: 2rem;">
+        <a href="/" style="color: white; margin-right: 1rem; text-decoration: none;">Home</a>
+        <a href="/products.html" style="color: white; margin-right: 1rem; text-decoration: none;">Products</a>
+        <a href="/add-product.html" style="color: white; margin-right: 1rem; text-decoration: none;">Add Product</a>
+    </nav>
+
+    <div class="container">
+        <div id="product-detail"></div>
+        <br>
+        <a href="/products.html">← Back to Products</a>
+    </div>
+
+    <script>
+        async function loadProduct() {
+            const id = new URLSearchParams(window.location.search).get('id');
+
+            if (!id) {
+                window.location.href = '/products.html';
+                return;
+            }
+
+            const product = await fetch('/api/products/' + id).then(res => res.json());
+
+            document.getElementById('product-detail').innerHTML = `
+                <h1>${product.name}</h1>
+                <p><strong>Price:</strong> $${product.price}</p>
+                <p><strong>Category:</strong> ${product.category}</p>
+                <p><strong>Description:</strong> ${product.description}</p>
+                <p><strong>Image:</strong> ${product.image || 'No image'}</p>
+            `;
+        }
+
+        loadProduct();
+    </script>
+</body>
+</html>

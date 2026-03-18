@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>E-Commerce Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/products.html">Products</a>
+            <a href="/add-product.html">Add Product</a>
+            <a href="/cart.html">Cart ({{ cartCount }})</a>
+            <a href="/orders.html">Orders</a>
+        </nav>
+
+        <div class="container">
+            <h1>🛍️ {{ title }}</h1>
+            <p>{{ subtitle }}</p>
+
+            <div class="status-card">
+                <h2>Server Status</h2>
+                <p :class="serverStatusClass">{{ serverStatus }}</p>
+                <p :class="dbStatusClass">{{ dbStatus }}</p>
+            </div>
+
+            <div class="features">
+                <h3>Features:</h3>
+                <ul>
+                    <li v-for="feature in features">{{ feature }}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Vue.createApp({
+            data() {
+                return {
+                    title: 'Welcome to My E-Commerce Shop',
+                    subtitle: 'Your one-stop shop for amazing products!',
+                    serverStatus: 'Checking...',
+                    dbStatus: 'Checking...',
+                    serverStatusClass: '',
+                    dbStatusClass: '',
+                    cartCount: 0,
+                    features: [
+                        '✨ Browse Products',
+                        '🔍 Search Products',
+                        '➕ Add New Products',
+                        '🛒 Shopping Cart',
+                        '💳 PayPal Payment',
+                        '📦 Order History'
+                    ]
+                }
+            },
+            mounted() {
+                const cart = JSON.parse(localStorage.getItem('cart')) || [];
+                this.cartCount = cart.length;
+
+                fetch('/api/test')
+                    .then(res => res.json())
+                    .then(() => {
+                        this.serverStatus = '✅ Connected';
+                        this.serverStatusClass = 'success';
+                        this.dbStatus = '✅ Connected';
+                        this.dbStatusClass = 'success';
+                    })
+                    .catch(() => {
+                        this.serverStatus = '❌ Connection Failed';
+                        this.serverStatusClass = 'error';
+                        this.dbStatus = '❌ Not Connected';
+                        this.dbStatusClass = 'error';
+                    });
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

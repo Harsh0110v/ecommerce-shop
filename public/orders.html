@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Order History - E-Commerce Shop</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+    <div id="app">
+        <nav class="nav">
+            <a href="/">Home</a>
+            <a href="/products.html">Products</a>
+            <a href="/add-product.html">Add Product</a>
+            <a href="/cart.html">Cart ({{ cartCount }})</a>
+            <a href="/orders.html">Orders</a>
+        </nav>
+
+        <div class="container">
+            <h1>Order History</h1>
+
+            <div v-if="loading" class="loading">Loading...</div>
+
+            <div v-else>
+                <div v-if="orders.length === 0">
+                    <p>No orders yet</p>
+                </div>
+
+                <div v-for="order in orders" :key="order._id" style="border:1px solid #ddd; padding:15px; margin:10px 0; border-radius:8px; background:white;">
+                    <p><strong>Order Date:</strong> {{ formatDate(order.date) }}</p>
+                    <p><strong>Customer:</strong> {{ order.customerName }}</p>
+                    <p><strong>Items:</strong> {{ order.items.length }}</p>
+                    <p><strong>Total:</strong> ${{ order.total.toFixed(2) }}</p>
+                </div>
+            </div>
+
+            <br>
+            <a href="/products.html" class="btn btn-primary">← Continue Shopping</a>
+        </div>
+    </div>
+
+    <script>
+        Vue.createApp({
+            data() {
+                return {
+                    orders: [],
+                    loading: true,
+                    cartCount: JSON.parse(localStorage.getItem('cart'))?.length || 0
+                }
+            },
+            mounted() {
+                this.loadOrders();
+            },
+            methods: {
+                async loadOrders() {
+                    const res = await fetch('/api/orders');
+                    this.orders = await res.json();
+                    this.loading = false;
+                },
+                formatDate(dateString) {
+                    return new Date(dateString).toLocaleDateString();
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
